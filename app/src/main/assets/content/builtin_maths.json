@@ -1,0 +1,68 @@
+{
+  "id": "builtin-maths-ks1",
+  "title": "Built-in Maths (Ages 6–8)",
+  "source": "builtin",
+  "subjects": ["MATHS"],
+  "tasks": [
+    {
+      "id": "m-mc-001",
+      "subject": "MATHS",
+      "type": "MULTIPLE_CHOICE",
+      "ageBandMin": 6,
+      "ageBandMax": 8,
+      "difficulty": 2,
+      "prompt": "What is 7 × 6?",
+      "choices": ["36", "42", "48", "40"],
+      "answer": "42",
+      "explanation": "7 sixes are 42 (6 + 6 + 6 + 6 + 6 + 6 + 6)."
+    },
+    {
+      "id": "m-num-002",
+      "subject": "MATHS",
+      "type": "NUMERIC_INPUT",
+      "ageBandMin": 6,
+      "ageBandMax": 8,
+      "difficulty": 1,
+      "prompt": "What is 8 + 5?",
+      "choices": null,
+      "answer": "13",
+      "explanation": "8 + 5 = 13."
+    },
+    {
+      "id": "m-mc-003",
+      "subject": "MATHS",
+      "type": "MULTIPLE_CHOICE",
+      "ageBandMin": 6,
+      "ageBandMax": 8,
+      "difficulty": 2,
+      "prompt": "Which number is even?",
+      "choices": ["7", "11", "14", "9"],
+      "answer": "14",
+      "explanation": "Even numbers end in 0, 2, 4, 6 or 8."
+    },
+    {
+      "id": "m-num-004",
+      "subject": "MATHS",
+      "type": "NUMERIC_INPUT",
+      "ageBandMin": 6,
+      "ageBandMax": 8,
+      "difficulty": 2,
+      "prompt": "What is 20 − 7?",
+      "choices": null,
+      "answer": "13",
+      "explanation": "20 − 7 = 13."
+    },
+    {
+      "id": "m-mc-005",
+      "subject": "MATHS",
+      "type": "MULTIPLE_CHOICE",
+      "ageBandMin": 6,
+      "ageBandMax": 8,
+      "difficulty": 3,
+      "prompt": "What is half of 18?",
+      "choices": ["8", "9", "10", "6"],
+      "answer": "9",
+      "explanation": "Half of 18 is 18 ÷ 2 = 9."
+    }
+  ]
+}

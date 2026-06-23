@@ -1,0 +1,40 @@
+<resources>
+    <string name="app_name">KiDStoK</string>
+
+    <string name="accessibility_service_label">KiDStoK Swipe Monitor</string>
+    <string name="accessibility_service_description">KiDStoK watches for swipes in supported apps (e.g. TikTok) and shows a short learning task every few swipes. It only reads which app is in the foreground and counts scroll events — it does not collect the content you view.</string>
+
+    <!-- Foreground service notification -->
+    <string name="notif_channel_name">Swipe Monitor</string>
+    <string name="notif_title">KiDStoK is active</string>
+    <string name="notif_text">Watching for learning moments while you scroll.</string>
+
+    <!-- Overlay -->
+    <string name="overlay_attempts">Attempts left: %1$d</string>
+    <string name="overlay_check">Check</string>
+    <string name="overlay_correct">Correct! Keep scrolling.</string>
+    <string name="overlay_wrong">Not quite — try again.</string>
+    <string name="overlay_reveal">The answer was %1$s</string>
+    <string name="overlay_continue">Continue</string>
+    <string name="overlay_input_hint">Your answer</string>
+
+    <!-- Main / onboarding -->
+    <string name="main_title">KiDStoK</string>
+    <string name="main_status_accessibility_on">Swipe monitor: ENABLED</string>
+    <string name="main_status_accessibility_off">Swipe monitor: DISABLED</string>
+    <string name="main_status_overlay_on">Overlay permission: GRANTED</string>
+    <string name="main_status_overlay_off">Overlay permission: NOT GRANTED</string>
+    <string name="main_enable_accessibility">Enable Swipe Monitor (Accessibility)</string>
+    <string name="main_grant_overlay">Grant Overlay Permission</string>
+    <string name="main_open_settings">Parent Settings</string>
+
+    <!-- Parent settings -->
+    <string name="settings_title">Parent Settings</string>
+    <string name="settings_pin_prompt">Enter parent PIN</string>
+    <string name="settings_pin_set_prompt">Create a parent PIN (4 digits)</string>
+    <string name="settings_pin_wrong">Incorrect PIN</string>
+    <string name="settings_swipes_per_task">Swipes per task</string>
+    <string name="settings_attempts">Attempts per task</string>
+    <string name="settings_subjects">Active subjects</string>
+    <string name="settings_save">Save</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Accessibility config for SwipeMonitorService.
+
+  - typeWindowStateChanged: detect which app is in the foreground.
+  - typeViewScrolled: the primary (unreliable) swipe signal. See SwipeMonitorService
+    for the time-based fallback when these events stop firing.
+  - canPerformGestures + flagRequestTouchExplorationMode are NOT requested; we only
+    observe events and draw overlays.
+  - canRetrieveWindowContent is required to read the foreground package name reliably.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeViewScrolled"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows|flagIncludeNotImportantViews"
+    android:canRetrieveWindowContent="true"
+    android:notificationTimeout="100"
+    android:description="@string/accessibility_service_description" />

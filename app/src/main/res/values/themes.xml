@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose drives the UI; we use a Material3 base theme with no action bar. -->
+    <style name="Theme.KiDStoK" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
