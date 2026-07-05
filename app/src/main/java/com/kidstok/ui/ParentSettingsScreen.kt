@@ -11,8 +11,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,18 +28,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kidstok.core.model.FailurePolicy
 import com.kidstok.core.model.ParentSettings
 import com.kidstok.core.model.Subject
 import com.kidstok.data.SettingsRepository
 import kotlinx.coroutines.launch
 
 /**
- * PIN-gated parent controls (brief §5 item 4, §7). The PIN must be entered (or
- * created on first use) before the settings form is shown, so a child can't
- * change the rules.
+ * PIN-gated parent controls (brief §5 item 4, §7): all the rules from
+ * ParentSettings — swipes/attempts, subjects, age band, failure policy +
+ * cooldown, adaptive difficulty, supported apps — plus changing the PIN.
  */
 @Composable
 fun ParentSettingsScreen(onBack: () -> Unit) {
@@ -53,65 +56,24 @@ fun ParentSettingsScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun PinGate(
-    repo: SettingsRepository,
-    onUnlocked: () -> Unit,
-    onBack: () -> Unit
-) {
-    val scope = rememberCoroutineScope()
-    var pinAlreadySet by remember { mutableStateOf<Boolean?>(null) }
-    var pin by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(Unit) { pinAlreadySet = repo.isPinSet() }
-
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Text(
-            if (pinAlreadySet == false) "Create a parent PIN (4 digits)" else "Enter parent PIN",
-            fontSize = 22.sp
-        )
-        OutlinedTextField(
-            value = pin,
-            onValueChange = { if (it.length <= 4 && it.all(Char::isDigit)) pin = it },
-            label = { Text("PIN") },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-            modifier = Modifier.fillMaxWidth()
-        )
-        error?.let { Text(it) }
-        Button(
-            onClick = {
-                scope.launch {
-                    if (pinAlreadySet == false) {
-                        if (pin.length == 4) {
-                            repo.setPin(pin); onUnlocked()
-                        } else error = "PIN must be 4 digits"
-                    } else {
-                        if (repo.checkPin(pin)) onUnlocked() else error = "Incorrect PIN"
-                    }
-                }
-            },
-            enabled = pinAlreadySet != null,
-            modifier = Modifier.fillMaxWidth()
-        ) { Text(if (pinAlreadySet == false) "Create PIN" else "Unlock") }
-        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back") }
-    }
-}
-
-@Composable
 private fun SettingsForm(repo: SettingsRepository, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var loaded by remember { mutableStateOf(false) }
+    var base by remember { mutableStateOf(ParentSettings()) }
+
     var swipes by remember { mutableStateOf("5") }
     var attempts by remember { mutableStateOf("3") }
     var maths by remember { mutableStateOf(true) }
     var language by remember { mutableStateOf(true) }
-    var base by remember { mutableStateOf(ParentSettings()) }
-    var saved by remember { mutableStateOf(false) }
+    var ageMin by remember { mutableStateOf("6") }
+    var ageMax by remember { mutableStateOf("8") }
+    var policy by remember { mutableStateOf(FailurePolicy.REVEAL_AND_DISMISS) }
+    var cooldown by remember { mutableStateOf("60") }
+    var adaptive by remember { mutableStateOf(true) }
+    var tiktokOn by remember { mutableStateOf(true) }
+    var instagramOn by remember { mutableStateOf(false) }
+    var newPin by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         val s = repo.current()
@@ -120,35 +82,64 @@ private fun SettingsForm(repo: SettingsRepository, onBack: () -> Unit) {
         attempts = s.attemptsPerTask.toString()
         maths = Subject.MATHS in s.activeSubjects
         language = Subject.LANGUAGE in s.activeSubjects
+        ageMin = s.ageBandMin.toString()
+        ageMax = s.ageBandMax.toString()
+        policy = s.onFailure
+        cooldown = s.cooldownSeconds.toString()
+        adaptive = s.adaptiveDifficulty
+        tiktokOn = s.supportedApps.any { it in ParentSettings.TIKTOK_PACKAGES }
+        instagramOn = ParentSettings.INSTAGRAM_PACKAGE in s.supportedApps
         loaded = true
     }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("Parent Settings", fontSize = 24.sp)
 
-        OutlinedTextField(
-            value = swipes,
-            onValueChange = { if (it.all(Char::isDigit)) swipes = it },
-            label = { Text("Swipes per task") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth()
-        )
-        OutlinedTextField(
-            value = attempts,
-            onValueChange = { if (it.all(Char::isDigit)) attempts = it },
-            label = { Text("Attempts per task") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth()
-        )
+        NumberField(swipes, { swipes = it }, "Swipes per task")
+        NumberField(attempts, { attempts = it }, "Attempts per task")
 
-        Text("Active subjects", fontSize = 16.sp)
-        SubjectToggle("Maths", maths) { maths = it }
-        SubjectToggle("Language", language) { language = it }
+        SectionTitle("Active subjects")
+        CheckRow("Maths", maths) { maths = it }
+        CheckRow("Language", language) { language = it }
+
+        SectionTitle("Age band")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NumberField(ageMin, { ageMin = it }, "From age", Modifier.weight(1f))
+            NumberField(ageMax, { ageMax = it }, "To age", Modifier.weight(1f))
+        }
+
+        SectionTitle("Difficulty")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Switch(checked = adaptive, onCheckedChange = { adaptive = it })
+            Text(
+                "Adaptive — make tasks harder when they're doing well, easier when they're struggling",
+                fontSize = 13.sp,
+                modifier = Modifier.padding(start = 8.dp)
+            )
+        }
+
+        SectionTitle("When attempts run out")
+        PolicyOption("Show the answer and continue", policy == FailurePolicy.REVEAL_AND_DISMISS) {
+            policy = FailurePolicy.REVEAL_AND_DISMISS
+        }
+        PolicyOption("Lock the app for a short break", policy == FailurePolicy.LOCK_COOLDOWN) {
+            policy = FailurePolicy.LOCK_COOLDOWN
+        }
+        PolicyOption("Give an easier task", policy == FailurePolicy.EASIER_TASK) {
+            policy = FailurePolicy.EASIER_TASK
+        }
+        if (policy == FailurePolicy.LOCK_COOLDOWN) {
+            NumberField(cooldown, { cooldown = it }, "Lock length (seconds)")
+        }
+
+        SectionTitle("Watched apps")
+        CheckRow("TikTok (all variants)", tiktokOn) { tiktokOn = it }
+        CheckRow("Instagram", instagramOn) { instagramOn = it }
+
+        HorizontalDivider()
 
         Button(
             enabled = loaded,
@@ -157,29 +148,95 @@ private fun SettingsForm(repo: SettingsRepository, onBack: () -> Unit) {
                     if (maths) add(Subject.MATHS)
                     if (language) add(Subject.LANGUAGE)
                 }
+                val apps = buildSet {
+                    if (tiktokOn) addAll(ParentSettings.TIKTOK_PACKAGES)
+                    if (instagramOn) add(ParentSettings.INSTAGRAM_PACKAGE)
+                }
+                val minAge = ageMin.toIntOrNull()?.coerceIn(3, 18) ?: base.ageBandMin
+                val maxAge = ageMax.toIntOrNull()?.coerceIn(3, 18) ?: base.ageBandMax
                 val updated = base.copy(
                     swipesPerTask = swipes.toIntOrNull()?.coerceIn(1, 100) ?: base.swipesPerTask,
                     attemptsPerTask = attempts.toIntOrNull()?.coerceIn(1, 10) ?: base.attemptsPerTask,
-                    activeSubjects = subjects.ifEmpty { setOf(Subject.MATHS) }
+                    activeSubjects = subjects.ifEmpty { setOf(Subject.MATHS) },
+                    ageBandMin = minOf(minAge, maxAge),
+                    ageBandMax = maxOf(minAge, maxAge),
+                    onFailure = policy,
+                    cooldownSeconds = cooldown.toIntOrNull()?.coerceIn(10, 600) ?: base.cooldownSeconds,
+                    adaptiveDifficulty = adaptive,
+                    // If everything is switched off the app would do nothing —
+                    // keep TikTok on rather than silently disabling.
+                    supportedApps = apps.ifEmpty { ParentSettings.TIKTOK_PACKAGES }
                 )
                 scope.launch {
                     repo.update(updated)
                     base = updated
-                    saved = true
+                    message = "Saved."
                 }
             },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Save") }
 
-        if (saved) Text("Saved.")
+        SectionTitle("Change PIN")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = newPin,
+                onValueChange = { if (it.length <= 4 && it.all(Char::isDigit)) newPin = it },
+                label = { Text("New 4-digit PIN") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedButton(
+                enabled = newPin.length == 4,
+                onClick = {
+                    scope.launch {
+                        repo.setPin(newPin)
+                        newPin = ""
+                        message = "PIN changed."
+                    }
+                }
+            ) { Text("Change") }
+        }
+
+        message?.let { Text(it) }
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back") }
     }
 }
 
 @Composable
-private fun SubjectToggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun SectionTitle(text: String) {
+    Text(text, fontSize = 16.sp)
+}
+
+@Composable
+private fun NumberField(
+    value: String,
+    onChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier.fillMaxWidth()
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { if (it.all(Char::isDigit)) onChange(it) },
+        label = { Text(label) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Checkbox(checked = checked, onCheckedChange = onChange)
         Text(label)
+    }
+}
+
+@Composable
+private fun PolicyOption(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        RadioButton(selected = selected, onClick = onClick)
+        Text(label, fontSize = 14.sp)
     }
 }

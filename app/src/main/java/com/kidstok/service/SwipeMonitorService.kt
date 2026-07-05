@@ -12,6 +12,7 @@ import com.kidstok.core.engine.AttemptController
 import com.kidstok.core.engine.TaskEngine
 import com.kidstok.core.model.ParentSettings
 import com.kidstok.core.model.Task
+import com.kidstok.data.PackStore
 import com.kidstok.data.SessionLog
 import com.kidstok.data.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
@@ -45,7 +46,10 @@ class SwipeMonitorService : AccessibilityService() {
 
     private lateinit var settingsRepo: SettingsRepository
     private lateinit var overlay: OverlayManager
+    private lateinit var packStore: PackStore
+    private lateinit var contentRepo: ContentRepository
     private var engine: TaskEngine? = null
+    private var contentStamp = Long.MIN_VALUE
 
     @Volatile private var settings: ParentSettings = ParentSettings()
 
@@ -61,13 +65,14 @@ class SwipeMonitorService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        SessionLog.init(applicationContext)
         settingsRepo = SettingsRepository(applicationContext)
         overlay = OverlayManager(applicationContext)
+        packStore = PackStore(applicationContext)
+        contentRepo = ContentRepository(applicationContext, packStore)
 
-        // Load content packs once; rebuild engine.
-        val packs = ContentRepository(applicationContext).loadBuiltInPacks()
-        engine = TaskEngine(packs)
-        Log.i(TAG, "connected; loaded ${packs.sumOf { it.tasks.size }} tasks from ${packs.size} pack(s)")
+        reloadContentIfChanged()
+        Log.i(TAG, "connected")
 
         // Keep settings hot.
         scope.launch {
@@ -146,7 +151,21 @@ class SwipeMonitorService : AccessibilityService() {
         }
     }
 
+    /**
+     * Teacher packs can be added/edited while we're running (PackStore files);
+     * re-read content only when the store's stamp changes.
+     */
+    private fun reloadContentIfChanged() {
+        val stamp = packStore.stamp()
+        if (stamp == contentStamp && engine != null) return
+        contentStamp = stamp
+        val packs = contentRepo.loadAllPacks()
+        engine?.updatePacks(packs) ?: run { engine = TaskEngine(packs) }
+        Log.i(TAG, "content loaded: ${packs.sumOf { it.tasks.size }} tasks in ${packs.size} pack(s)")
+    }
+
     private fun triggerTask() {
+        reloadContentIfChanged()
         val eng = engine ?: return
         val task = eng.nextTask(settings) ?: run {
             Log.w(TAG, "no eligible task for current settings; skipping")
@@ -155,7 +174,7 @@ class SwipeMonitorService : AccessibilityService() {
         }
         currentTask = task
         attempts = AttemptController(task, settings.attemptsPerTask, settings.onFailure)
-        SessionLog.onTaskShown(task.id, currentPackage ?: "?")
+        SessionLog.onTaskShown(task.id, task.subject, currentPackage ?: "?")
 
         overlay.show(
             state = answeringState(task, settings.attemptsPerTask, null),
@@ -169,15 +188,23 @@ class SwipeMonitorService : AccessibilityService() {
         val ctrl = attempts ?: return
         when (val outcome = ctrl.submit(input, settings.cooldownSeconds)) {
             is AttemptController.Outcome.Correct -> {
-                SessionLog.onResult(task.id, true)
-                dismissOverlay()
-                resetCounters()
+                SessionLog.onResult(task.id, task.subject, true)
+                engine?.recordResult(task.subject, true)
+                overlay.update(
+                    OverlayUiState(
+                        prompt = task.prompt, type = task.type, choices = task.choices,
+                        attemptsRemaining = 0, phase = OverlayUiState.Phase.CORRECT,
+                        feedback = task.explanation
+                    )
+                )
+                handler.postDelayed(correctDismiss, CORRECT_FLASH_MS)
             }
             is AttemptController.Outcome.Retry -> {
                 overlay.update(answeringState(task, outcome.attemptsRemaining, feedback = "Not quite — try again."))
             }
             is AttemptController.Outcome.Reveal -> {
-                SessionLog.onResult(task.id, false)
+                SessionLog.onResult(task.id, task.subject, false)
+                engine?.recordResult(task.subject, false)
                 overlay.update(
                     OverlayUiState(
                         prompt = task.prompt,
@@ -191,16 +218,18 @@ class SwipeMonitorService : AccessibilityService() {
                 )
             }
             is AttemptController.Outcome.Lock -> {
-                SessionLog.onResult(task.id, false)
+                SessionLog.onResult(task.id, task.subject, false)
+                engine?.recordResult(task.subject, false)
                 startLockCountdown(outcome.seconds)
             }
             is AttemptController.Outcome.Easier -> {
-                SessionLog.onResult(task.id, false)
+                SessionLog.onResult(task.id, task.subject, false)
+                engine?.recordResult(task.subject, false)
                 val easier = engine?.easierThan(task, settings)
                 if (easier != null) {
                     currentTask = easier
                     attempts = AttemptController(easier, settings.attemptsPerTask, settings.onFailure)
-                    SessionLog.onTaskShown(easier.id, currentPackage ?: "?")
+                    SessionLog.onTaskShown(easier.id, easier.subject, currentPackage ?: "?")
                     overlay.update(answeringState(easier, settings.attemptsPerTask, feedback = "Let's try an easier one."))
                 } else {
                     // No easier task available — reveal as a safe default.
@@ -217,6 +246,11 @@ class SwipeMonitorService : AccessibilityService() {
     }
 
     private fun onContinuePressed() {
+        dismissOverlay()
+        resetCounters()
+    }
+
+    private val correctDismiss = Runnable {
         dismissOverlay()
         resetCounters()
     }
@@ -267,6 +301,7 @@ class SwipeMonitorService : AccessibilityService() {
 
     private fun dismissOverlay() {
         handler.removeCallbacks(lockTick)
+        handler.removeCallbacks(correctDismiss)
         overlay.dismiss()
         currentTask = null
         attempts = null
@@ -292,6 +327,9 @@ class SwipeMonitorService : AccessibilityService() {
 
         /** Collapse the many scroll events of one fling into a single swipe. */
         private const val SWIPE_DEBOUNCE_MS = 250L
+
+        /** How long the "Correct!" celebration stays up before auto-dismissing. */
+        private const val CORRECT_FLASH_MS = 1400L
 
         /** How often the fallback timer checks. */
         private const val FALLBACK_POLL_MS = 5_000L

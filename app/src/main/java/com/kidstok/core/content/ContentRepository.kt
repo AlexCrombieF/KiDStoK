@@ -2,17 +2,18 @@ package com.kidstok.core.content
 
 import android.content.Context
 import com.kidstok.core.model.ContentPack
+import com.kidstok.data.PackStore
 import kotlinx.serialization.json.Json
 
 /**
- * Loads ContentPacks from bundled JSON assets (assets/content/*.json).
- *
- * Kept deliberately simple for the MVP: synchronous read of the asset list,
- * decoded with kotlinx.serialization. Later this is where downloadable teacher
- * packs (Room-backed) would be merged in — the rest of the app only sees a
- * List<ContentPack>, not where it came from.
+ * Loads ContentPacks: bundled JSON assets (assets/content/*.json) merged with
+ * teacher-authored/imported packs from PackStore. The rest of the app only
+ * sees a List<ContentPack>, not where it came from.
  */
-class ContentRepository(private val context: Context) {
+class ContentRepository(
+    private val context: Context,
+    private val packStore: PackStore = PackStore(context)
+) {
 
     private val json = Json {
         ignoreUnknownKeys = true   // tolerate newer pack fields on older builds
@@ -29,4 +30,7 @@ class ContentRepository(private val context: Context) {
             }.getOrNull()  // a malformed pack is skipped rather than crashing the service
         }
     }
+
+    /** Built-in packs plus everything the teacher has created or imported. */
+    fun loadAllPacks(): List<ContentPack> = loadBuiltInPacks() + packStore.loadAll()
 }

@@ -1,6 +1,7 @@
 package com.kidstok.data
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -32,6 +33,7 @@ class SettingsRepository(private val context: Context) {
         val AGE_MAX = intPreferencesKey("age_band_max")
         val ON_FAILURE = stringPreferencesKey("on_failure")
         val COOLDOWN = intPreferencesKey("cooldown_seconds")
+        val ADAPTIVE = booleanPreferencesKey("adaptive_difficulty")
         val SUPPORTED_APPS = stringSetPreferencesKey("supported_apps")
         val PIN = stringPreferencesKey("parent_pin")
     }
@@ -48,6 +50,7 @@ class SettingsRepository(private val context: Context) {
             onFailure = p[Keys.ON_FAILURE]?.let { runCatching { FailurePolicy.valueOf(it) }.getOrNull() }
                 ?: defaults.onFailure,
             cooldownSeconds = p[Keys.COOLDOWN] ?: defaults.cooldownSeconds,
+            adaptiveDifficulty = p[Keys.ADAPTIVE] ?: defaults.adaptiveDifficulty,
             supportedApps = p[Keys.SUPPORTED_APPS] ?: defaults.supportedApps
         )
     }
@@ -64,6 +67,7 @@ class SettingsRepository(private val context: Context) {
             p[Keys.AGE_MAX] = s.ageBandMax
             p[Keys.ON_FAILURE] = s.onFailure.name
             p[Keys.COOLDOWN] = s.cooldownSeconds
+            p[Keys.ADAPTIVE] = s.adaptiveDifficulty
             p[Keys.SUPPORTED_APPS] = s.supportedApps
         }
     }

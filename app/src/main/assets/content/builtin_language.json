@@ -1,0 +1,133 @@
+{
+  "id": "builtin-language-ks1",
+  "title": "Built-in Language (Ages 6–8)",
+  "source": "builtin",
+  "subjects": ["LANGUAGE"],
+  "tasks": [
+    {
+      "id": "l-mc-001",
+      "subject": "LANGUAGE",
+      "type": "MULTIPLE_CHOICE",
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 1,
+      "prompt": "Which word is an animal?",
+      "choices": ["cat", "chair", "cup", "coat"],
+      "answer": "cat",
+      "explanation": "A cat is an animal — the others are things."
+    },
+    {
+      "id": "l-mc-002",
+      "subject": "LANGUAGE",
+      "type": "MULTIPLE_CHOICE",
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 1,
+      "prompt": "What is the opposite of 'hot'?",
+      "choices": ["warm", "cold", "wet", "big"],
+      "answer": "cold",
+      "explanation": "Hot and cold are opposites."
+    },
+    {
+      "id": "l-mc-003",
+      "subject": "LANGUAGE",
+      "type": "MULTIPLE_CHOICE",
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 1,
+      "prompt": "Which word rhymes with 'cat'?",
+      "choices": ["dog", "hat", "cap", "car"],
+      "answer": "hat",
+      "explanation": "Cat and hat both end with the same 'at' sound."
+    },
+    {
+      "id": "l-txt-004",
+      "subject": "LANGUAGE",
+      "type": "TEXT_INPUT",
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 2,
+      "prompt": "Type the plural of 'dog'.",
+      "choices": null,
+      "answer": "dogs",
+      "explanation": "Most words just add an 's': dog → dogs."
+    },
+    {
+      "id": "l-mc-005",
+      "subject": "LANGUAGE",
+      "type": "MULTIPLE_CHOICE",
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 2,
+      "prompt": "Which word is spelled correctly?",
+      "choices": ["becuase", "because", "becase", "beacause"],
+      "answer": "because",
+      "explanation": "Remember: Big Elephants Can Always Understand Small Elephants."
+    },
+    {
+      "id": "l-mc-006",
+      "subject": "LANGUAGE",
+      "type": "MULTIPLE_CHOICE",
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 2,
+      "prompt": "Which word is a doing word (a verb)?",
+      "choices": ["run", "table", "blue", "happy"],
+      "answer": "run",
+      "explanation": "A verb is something you can do — you can run!"
+    },
+    {
+      "id": "l-txt-007",
+      "subject": "LANGUAGE",
+      "type": "TEXT_INPUT",
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 3,
+      "prompt": "Type the opposite of 'empty'.",
+      "choices": null,
+      "answer": "full",
+      "explanation": "An empty cup has nothing in it; a full cup has no room left."
+    },
+    {
+      "id": "l-mc-008",
+      "subject": "LANGUAGE",
+      "type": "MULTIPLE_CHOICE",
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 3,
+      "prompt": "What is the past tense of 'go'?",
+      "choices": ["goed", "gone", "went", "goes"],
+      "answer": "went",
+      "explanation": "'Go' is irregular: today I go, yesterday I went."
+    },
+    {
+      "id": "l-mc-009",
+      "subject": "LANGUAGE",
+      "type": "MULTIPLE_CHOICE",
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 3,
+      "prompt": "Which sentence is written correctly?",
+      "choices": [
+        "the dog barked loudly.",
+        "The dog barked loudly.",
+        "The Dog Barked Loudly.",
+        "the Dog barked loudly"
+      ],
+      "answer": "The dog barked loudly.",
+      "explanation": "Sentences start with a capital letter and end with a full stop."
+    },
+    {
+      "id": "l-txt-010",
+      "subject": "LANGUAGE",
+      "type": "TEXT_INPUT",
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 4,
+      "prompt": "Type the plural of 'child'.",
+      "choices": null,
+      "answer": "children",
+      "explanation": "'Child' is irregular: one child, two children."
+    },
+    {
+      "id": "l-mc-011",
+      "subject": "LANGUAGE",
+      "type": "MULTIPLE_CHOICE",
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 4,
+      "prompt": "Which word means the same as 'happy'?",
+      "choices": ["sad", "glad", "angry", "tired"],
+      "answer": "glad",
+      "explanation": "Glad is a synonym of happy — they mean nearly the same thing."
+    },
+    {
+      "id": "l-mc-012",
+      "subject": "LANGUAGE",
+      "type": "MULTIPLE_CHOICE",
+      "ageBandMin": 7, "ageBandMax": 9, "difficulty": 5,
+      "prompt": "Which word is spelled correctly?",
+      "choices": ["definately", "definitely", "definitley", "definetly"],
+      "answer": "definitely",
+      "explanation": "Definitely has 'finite' hiding in the middle: de-finite-ly."
+    }
+  ]
+}

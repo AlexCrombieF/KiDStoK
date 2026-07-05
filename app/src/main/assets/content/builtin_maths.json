@@ -5,24 +5,20 @@
   "subjects": ["MATHS"],
   "tasks": [
     {
-      "id": "m-mc-001",
+      "id": "m-num-001",
       "subject": "MATHS",
-      "type": "MULTIPLE_CHOICE",
-      "ageBandMin": 6,
-      "ageBandMax": 8,
-      "difficulty": 2,
-      "prompt": "What is 7 × 6?",
-      "choices": ["36", "42", "48", "40"],
-      "answer": "42",
-      "explanation": "7 sixes are 42 (6 + 6 + 6 + 6 + 6 + 6 + 6)."
+      "type": "NUMERIC_INPUT",
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 1,
+      "prompt": "What is 3 + 4?",
+      "choices": null,
+      "answer": "7",
+      "explanation": "3 + 4 = 7."
     },
     {
       "id": "m-num-002",
       "subject": "MATHS",
       "type": "NUMERIC_INPUT",
-      "ageBandMin": 6,
-      "ageBandMax": 8,
-      "difficulty": 1,
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 1,
       "prompt": "What is 8 + 5?",
       "choices": null,
       "answer": "13",
@@ -32,37 +28,111 @@
       "id": "m-mc-003",
       "subject": "MATHS",
       "type": "MULTIPLE_CHOICE",
-      "ageBandMin": 6,
-      "ageBandMax": 8,
-      "difficulty": 2,
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 1,
+      "prompt": "How many sides does a triangle have?",
+      "choices": ["2", "3", "4", "5"],
+      "answer": "3",
+      "explanation": "Tri- means three: a triangle has 3 sides."
+    },
+    {
+      "id": "m-mc-004",
+      "subject": "MATHS",
+      "type": "MULTIPLE_CHOICE",
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 2,
+      "prompt": "What is 7 × 6?",
+      "choices": ["36", "42", "48", "40"],
+      "answer": "42",
+      "explanation": "7 sixes are 42 (6 + 6 + 6 + 6 + 6 + 6 + 6)."
+    },
+    {
+      "id": "m-mc-005",
+      "subject": "MATHS",
+      "type": "MULTIPLE_CHOICE",
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 2,
       "prompt": "Which number is even?",
       "choices": ["7", "11", "14", "9"],
       "answer": "14",
       "explanation": "Even numbers end in 0, 2, 4, 6 or 8."
     },
     {
-      "id": "m-num-004",
+      "id": "m-num-006",
       "subject": "MATHS",
       "type": "NUMERIC_INPUT",
-      "ageBandMin": 6,
-      "ageBandMax": 8,
-      "difficulty": 2,
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 2,
       "prompt": "What is 20 − 7?",
       "choices": null,
       "answer": "13",
       "explanation": "20 − 7 = 13."
     },
     {
-      "id": "m-mc-005",
+      "id": "m-num-007",
+      "subject": "MATHS",
+      "type": "NUMERIC_INPUT",
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 2,
+      "prompt": "What is 5 × 5?",
+      "choices": null,
+      "answer": "25",
+      "explanation": "5 × 5 = 25."
+    },
+    {
+      "id": "m-mc-008",
       "subject": "MATHS",
       "type": "MULTIPLE_CHOICE",
-      "ageBandMin": 6,
-      "ageBandMax": 8,
-      "difficulty": 3,
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 3,
       "prompt": "What is half of 18?",
       "choices": ["8", "9", "10", "6"],
       "answer": "9",
       "explanation": "Half of 18 is 18 ÷ 2 = 9."
+    },
+    {
+      "id": "m-num-009",
+      "subject": "MATHS",
+      "type": "NUMERIC_INPUT",
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 3,
+      "prompt": "Share 12 sweets equally between 3 friends. How many sweets does each friend get?",
+      "choices": null,
+      "answer": "4",
+      "explanation": "12 ÷ 3 = 4 sweets each."
+    },
+    {
+      "id": "m-num-010",
+      "subject": "MATHS",
+      "type": "NUMERIC_INPUT",
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 3,
+      "prompt": "What is 9 × 4?",
+      "choices": null,
+      "answer": "36",
+      "explanation": "9 × 4 = 36 (ten 4s are 40, minus one 4)."
+    },
+    {
+      "id": "m-mc-011",
+      "subject": "MATHS",
+      "type": "MULTIPLE_CHOICE",
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 4,
+      "prompt": "What is a quarter of 20?",
+      "choices": ["4", "5", "6", "10"],
+      "answer": "5",
+      "explanation": "A quarter means ÷ 4, and 20 ÷ 4 = 5."
+    },
+    {
+      "id": "m-num-012",
+      "subject": "MATHS",
+      "type": "NUMERIC_INPUT",
+      "ageBandMin": 6, "ageBandMax": 8, "difficulty": 4,
+      "prompt": "What is 100 − 47?",
+      "choices": null,
+      "answer": "53",
+      "explanation": "100 − 47 = 53 (take away 40, then 7)."
+    },
+    {
+      "id": "m-num-013",
+      "subject": "MATHS",
+      "type": "NUMERIC_INPUT",
+      "ageBandMin": 7, "ageBandMax": 9, "difficulty": 5,
+      "prompt": "What is 12 × 12?",
+      "choices": null,
+      "answer": "144",
+      "explanation": "12 × 12 = 144 — a dozen dozens is called a gross!"
     }
   ]
 }

@@ -56,6 +56,7 @@ fun TaskOverlay(
             ) {
                 when (state.phase) {
                     OverlayUiState.Phase.ANSWERING -> Answering(state, onAnswer)
+                    OverlayUiState.Phase.CORRECT -> Correct(state)
                     OverlayUiState.Phase.REVEALED -> Revealed(state, onContinue)
                     OverlayUiState.Phase.LOCKED -> Locked(state)
                 }
@@ -97,6 +98,13 @@ private fun Answering(state: OverlayUiState, onAnswer: (String) -> Unit) {
 
     state.feedback?.let { Text(it, color = Color(0xFFD32F2F)) }
     Text("Attempts left: ${state.attemptsRemaining}", fontSize = 13.sp)
+}
+
+@Composable
+private fun Correct(state: OverlayUiState) {
+    Text("Correct! 🎉", fontSize = 28.sp, color = Color(0xFF2E7D32))
+    state.feedback?.let { Text(it, textAlign = TextAlign.Center) }
+    Text("Keep scrolling!", fontSize = 14.sp)
 }
 
 @Composable

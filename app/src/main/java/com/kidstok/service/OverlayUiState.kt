@@ -19,6 +19,8 @@ data class OverlayUiState(
     enum class Phase {
         /** Child can answer. */
         ANSWERING,
+        /** Correct answer — brief celebration, then auto-dismiss. */
+        CORRECT,
         /** Answer revealed (failure policy REVEAL); show Continue. */
         REVEALED,
         /** Host app locked for a cooldown; show countdown. */

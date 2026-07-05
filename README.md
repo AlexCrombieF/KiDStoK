@@ -6,68 +6,124 @@ time spent scrolling supported apps (e.g. TikTok). While a child scrolls, an
 **overlay** with a maths/language task. Correct → keep scrolling. Wrong too many
 times → configurable behaviour (reveal answer, lock cooldown, or easier task).
 
-This repo is the **MVP vertical slice** described in the build brief §5: a working
-`swipe-count → overlay → single task → attempts → resolve` loop, content loaded
-from JSON, with PIN-gated parent settings.
-
 > ⚠️ The goal is **not** to block TikTok — it's to add low-friction learning moments
 > to time kids would spend anyway. Parents/teachers control the rules.
 
 ---
 
-## Status (what's built)
+## What's built
 
-| Brief §5 item | Status |
-|---|---|
-| Accessibility service detects supported app + counts swipes (logs to Logcat) | ✅ |
-| Overlay after N swipes with one task + input | ✅ |
-| 3 attempts → correct dismisses & resets; exhausted → failure policy | ✅ |
-| Parent settings (swipes, attempts, subjects), PIN-gated | ✅ |
-| Tasks loaded from bundled JSON content pack (not hardcoded) | ✅ |
-| Time-based fallback when scroll events are sparse/absent | ✅ |
-| Unit tests for the pure-Kotlin core | ✅ |
+### v0.1 — vertical slice (brief §5)
+- Accessibility service detects supported apps + counts swipes (debounced,
+  vertical-only on API 28+), with a **time-based fallback** for when TikTok
+  emits no scroll events.
+- Full-screen task overlay via `TYPE_ACCESSIBILITY_OVERLAY` (Compose).
+- Attempts flow with all three failure policies (reveal / lock / easier).
+- PIN-gated parent settings; tasks loaded from bundled JSON content packs.
+
+### v0.2 — teacher packs & student experience
+- **Teacher Mode** (PIN-gated): create/edit content packs **in the app** —
+  multiple choice, numeric, or text tasks with difficulty, age band, and an
+  explanation shown to the child.
+- **Share packs as files**: export any pack to a JSON file (send it via email/
+  Drive/WhatsApp), import a pack file on another device. Same schema as the
+  bundled packs; imports are validated with friendly error messages.
+- **Hot reload**: the running service picks up new/edited packs automatically.
+- **Adaptive difficulty**: per subject, sustained success (≥80% over recent
+  tasks) raises the difficulty target, struggling (≤40%) lowers it. Toggleable
+  in Parent Settings.
+- **Built-in Language pack** (spelling, opposites, plurals, grammar) + a bigger
+  Maths pack with a 1–5 difficulty spread.
+- **Correct-answer celebration** with the task's explanation, auto-dismissing.
+- **Persistent progress**: per-day, per-subject counters survive restarts;
+  home screen shows today + recent days.
+- **Full parent controls**: failure policy, cooldown length, age band,
+  adaptive toggle, watched apps (TikTok/Instagram), change PIN.
+- **"Try a sample task"**: preview the real overlay in-app — no TikTok or
+  permissions needed. Great for testing and for teachers checking their tasks.
 
 ---
 
 ## Architecture
 
-Single Gradle module (`:app`) for now, with packages mirroring the brief's intended
+Single Gradle module (`:app`), with packages mirroring the brief's intended
 `:core` / `:service` / `:app` split so extracting modules later is mechanical:
 
 ```
 com.kidstok
 ├── core
 │   ├── model      Task, ContentPack, ParentSettings, enums   (pure Kotlin, no Android)
-│   ├── engine     TaskEngine, AttemptController               (pure Kotlin, unit-tested)
-│   └── content    ContentRepository (loads JSON from assets)
-├── data           SettingsRepository (DataStore), SessionLog
+│   ├── engine     TaskEngine (adaptive), AttemptController    (pure Kotlin, unit-tested)
+│   └── content    ContentRepository, PackValidator
+├── data           SettingsRepository (DataStore), PackStore (teacher packs),
+│                  ProgressStore + SessionLog (persistent progress)
 ├── service        SwipeMonitorService (AccessibilityService),
 │                  OverlayManager, OverlayHost, OverlayUiState
-└── ui             MainActivity, ParentSettingsScreen, TaskOverlay (Compose)
+└── ui             MainActivity, ParentSettingsScreen, PinGate, SampleTaskPreview,
+    ├── overlay    TaskOverlay (Compose)
+    └── teacher    TeacherModeScreen, PackEditorScreen
 ```
 
 `core.model` and `core.engine` have **no Android imports** — the same content/logic
-can later drive a web/revision build. Content lives in `app/src/main/assets/content/*.json`.
+can later drive a web/revision build. Content lives in
+`app/src/main/assets/content/*.json` (built-in) and `filesDir/packs/*.json`
+(teacher-created/imported).
+
+## Content pack schema
+
+Teacher-exported files and bundled assets use the same JSON:
+
+```json
+{
+  "id": "teacher-abc123",
+  "title": "Year 3 Times Tables",
+  "source": "teacher",
+  "subjects": ["MATHS"],
+  "tasks": [
+    {
+      "id": "t-1",
+      "subject": "MATHS",
+      "type": "MULTIPLE_CHOICE",
+      "ageBandMin": 7, "ageBandMax": 9,
+      "difficulty": 2,
+      "prompt": "What is 3 × 8?",
+      "choices": ["21", "24", "27", "32"],
+      "answer": "24",
+      "explanation": "3 × 8 = 24."
+    }
+  ]
+}
+```
+
+`type` is `MULTIPLE_CHOICE` | `NUMERIC_INPUT` | `TEXT_INPUT`; `choices` is null
+for the input types. `difficulty` is 1–5 (used by adaptive difficulty).
 
 ---
 
-## Build & run
+## How to run it
 
-Requires **Android Studio** (bundles JDK 17; system JDK 8 here is too old for AGP 8.5).
+You need **Android Studio** (free, bundles its own JDK) and an Android phone
+or emulator (min Android 8.0 / SDK 26).
 
-1. Open the project root in Android Studio. On first sync it generates the missing
-   `gradle/wrapper/gradle-wrapper.jar` (not committed). If you build from CLI with a
-   system Gradle ≥ 8, run `gradle wrapper --gradle-version 8.9` first.
-2. Run the `app` config on a device/emulator (min SDK 26).
-3. On the home screen, grant **both** permissions:
-   - **Accessibility** → enables `SwipeMonitorService`.
-   - **Display over other apps** (overlay fallback).
-4. Open a supported app (TikTok) and scroll. After 5 swipes the task overlay appears.
-   - Watch `adb logcat -s KiDStoK/Service KiDStoK/Session OverlayManager` to see swipe
-     counts and the trigger fire.
-5. **Parent Settings** are PIN-gated — first open prompts you to create a 4-digit PIN.
-
-Run core tests: `./gradlew :app:testDebugUnitTest`
+1. **Clone & open**: `git clone https://github.com/AlexCrombieF/KiDStoK.git`,
+   then in Android Studio: *Open* → select the `KiDStoK` folder. Wait for the
+   first Gradle sync (it downloads dependencies and generates the missing
+   `gradle-wrapper.jar` — that file is intentionally not committed).
+2. **Run**: pick your device in the toolbar and press ▶ (Run 'app').
+   - Real phone: enable *Developer options → USB debugging*, plug in via USB.
+   - Emulator: create one via *Device Manager* (pick a Play Store image if you
+     want to install TikTok on it).
+3. **Quickest test — no TikTok needed**: tap **"Try a sample task"** on the
+   home screen. That's the real overlay + real content, in-app.
+4. **Full test with TikTok**:
+   - On the home screen, grant **Accessibility** (enables the swipe monitor)
+     and **Display over other apps**.
+   - Open TikTok and scroll — after 5 swipes (default) the task overlay appears.
+   - Watch it live: `adb logcat -s KiDStoK/Service KiDStoK/Session OverlayManager`
+5. **Teacher Mode**: home → *Teacher Mode* → enter/create the PIN → *New pack*.
+   Add tasks, save — the service uses them on the next trigger. *Export* writes
+   a JSON file you can share; *Import* loads one you received.
+6. Unit tests: `./gradlew :app:testDebugUnitTest`
 
 ---
 
@@ -96,13 +152,13 @@ Run core tests: `./gradlew :app:testDebugUnitTest`
 
 ## Supported host apps
 
-Seeded in `ParentSettings.supportedApps`:
-`com.zhiliaoapp.musically` (TikTok global), `com.ss.android.ugc.trill` (region variant),
-`com.zhiliaoapp.musically.go` (TikTok Lite). Instagram (`com.instagram.android`) is
-declared in `<queries>` but off by default.
+Configurable in Parent Settings. TikTok (`com.zhiliaoapp.musically`,
+`com.ss.android.ugc.trill`, `com.zhiliaoapp.musically.go`) is on by default;
+Instagram (`com.instagram.android`) is a toggle.
 
 ## Roadmap (designed for, not yet built)
 
-Age-range content filtering (stubbed via `ageBandMin/Max`), downloadable teacher packs,
-revision mode, Room-backed `SessionLog` + parent dashboard, more host apps, adaptive
-difficulty. See brief §9.
+Cloud-synced teacher packs & an authoring portal (PackValidator is already the
+shared rulebook), revision mode with exam-board packs, Room-backed session log +
+parent dashboard across devices, more host apps (YouTube/Reddit), richer adaptive
+tuning. See brief §9.

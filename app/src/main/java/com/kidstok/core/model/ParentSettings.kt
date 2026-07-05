@@ -16,12 +16,19 @@ data class ParentSettings(
     val ageBandMax: Int = 8,
     val onFailure: FailurePolicy = FailurePolicy.REVEAL_AND_DISMISS,
     val cooldownSeconds: Int = 60,
-    // TikTok global + region variants + TikTok Lite. Instagram is opt-in.
-    val supportedApps: Set<String> = setOf(
-        "com.zhiliaoapp.musically",
-        "com.ss.android.ugc.trill",
-        "com.zhiliaoapp.musically.go"
-    )
+    /** Nudge task difficulty up/down based on rolling accuracy (brief §9). */
+    val adaptiveDifficulty: Boolean = true,
+    val supportedApps: Set<String> = TIKTOK_PACKAGES
 ) {
     val ageBand: IntRange get() = ageBandMin..ageBandMax
+
+    companion object {
+        /** TikTok global + regional variant + TikTok Lite. */
+        val TIKTOK_PACKAGES = setOf(
+            "com.zhiliaoapp.musically",
+            "com.ss.android.ugc.trill",
+            "com.zhiliaoapp.musically.go"
+        )
+        const val INSTAGRAM_PACKAGE = "com.instagram.android"
+    }
 }
