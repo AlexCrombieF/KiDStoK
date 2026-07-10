@@ -107,8 +107,8 @@ or emulator (min Android 8.0 / SDK 26).
 
 1. **Clone & open**: `git clone https://github.com/AlexCrombieF/KiDStoK.git`,
    then in Android Studio: *Open* → select the `KiDStoK` folder. Wait for the
-   first Gradle sync (it downloads dependencies and generates the missing
-   `gradle-wrapper.jar` — that file is intentionally not committed).
+   first Gradle sync (it downloads dependencies). The Gradle wrapper is
+   committed, so `./gradlew` builds work straight from a clone.
 2. **Run**: pick your device in the toolbar and press ▶ (Run 'app').
    - Real phone: enable *Developer options → USB debugging*, plug in via USB.
    - Emulator: create one via *Device Manager* (pick a Play Store image if you

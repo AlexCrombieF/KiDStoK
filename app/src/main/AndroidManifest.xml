@@ -45,9 +45,11 @@
           BIND_ACCESSIBILITY_SERVICE must be required so only the system can bind it.
           The user must manually enable it in Settings > Accessibility.
         -->
+        <!-- exported must be explicit on API 31+; true is safe here because only
+             the system holds BIND_ACCESSIBILITY_SERVICE and can actually bind. -->
         <service
             android:name=".service.SwipeMonitorService"
-            android:exported="false"
+            android:exported="true"
             android:label="@string/accessibility_service_label"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>

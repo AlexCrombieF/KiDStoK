@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
  *
  * These are pure data with NO Android or rendering dependencies, so the same
  * content can later drive a web/revision build. Tasks are authored as JSON
- * content packs (see assets/content/*.json) — never hardcoded in the engine.
+ * content packs (JSON files under assets/content) — never hardcoded in the engine.
  */
 
 @Serializable

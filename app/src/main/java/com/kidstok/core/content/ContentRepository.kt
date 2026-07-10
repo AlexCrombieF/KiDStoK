@@ -6,7 +6,7 @@ import com.kidstok.data.PackStore
 import kotlinx.serialization.json.Json
 
 /**
- * Loads ContentPacks: bundled JSON assets (assets/content/*.json) merged with
+ * Loads ContentPacks: bundled JSON assets (files under assets/content) merged with
  * teacher-authored/imported packs from PackStore. The rest of the app only
  * sees a List<ContentPack>, not where it came from.
  */

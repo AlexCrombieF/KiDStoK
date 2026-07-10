@@ -67,7 +67,10 @@ class SwipeMonitorService : AccessibilityService() {
         super.onServiceConnected()
         SessionLog.init(applicationContext)
         settingsRepo = SettingsRepository(applicationContext)
-        overlay = OverlayManager(applicationContext)
+        // Must be the service's own context: TYPE_ACCESSIBILITY_OVERLAY windows
+        // are tied to the accessibility service's window token; using
+        // applicationContext throws BadTokenException on addView.
+        overlay = OverlayManager(this)
         packStore = PackStore(applicationContext)
         contentRepo = ContentRepository(applicationContext, packStore)
 

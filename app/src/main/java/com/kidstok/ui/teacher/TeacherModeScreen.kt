@@ -200,9 +200,10 @@ private fun PackRow(
     subtitle: String,
     actions: @Composable () -> Unit
 ) {
+    val title: String = pack.title.ifBlank { "(untitled pack)" }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(pack.title.ifBlank { "(untitled pack)" }, fontSize = 16.sp)
+            Text(title, fontSize = 16.sp)
             Text(subtitle, fontSize = 12.sp)
             Row { actions() }
         }
