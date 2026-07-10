@@ -35,9 +35,15 @@ import kotlinx.coroutines.launch
  *  - TYPE_VIEW_SCROLLED fires many times per fling, so we debounce to ~1 count
  *    per gesture. It can also fire for horizontal scrolls; on API 28+ we use
  *    scrollDeltaY to keep only vertical movement.
- *  - TikTok's video feed sometimes emits NO scroll events at all (custom view).
- *    Hence the time-based fallback: if the child sits in a supported app long
- *    enough without us counting enough swipes, we fire a task anyway.
+ *  - TikTok's video feed emits NO scroll events at all (verified empirically:
+ *    each feed swipe emits ~one TYPE_WINDOW_CONTENT_CHANGED instead). So
+ *    content-changed events from a supported app act as a debounced swipe
+ *    proxy whenever real scroll events aren't flowing — see onContentChanged.
+ *  - The time-based fallback remains as the last resort: if the child sits in
+ *    a supported app long enough without either signal, we fire a task anyway.
+ *  - The foreground package is seeded from ANY supported-app event, not just
+ *    window-state changes, so enabling the service while the child is already
+ *    inside TikTok still works.
  */
 class SwipeMonitorService : AccessibilityService() {
 
@@ -58,6 +64,7 @@ class SwipeMonitorService : AccessibilityService() {
     private var lastSwipeTime = 0L
     private var lastTaskTime = 0L
     private var enteredSupportedAt = 0L
+    private var lastRealScrollTime = 0L
 
     // Active task state while the overlay is up.
     private var currentTask: Task? = null
@@ -75,6 +82,11 @@ class SwipeMonitorService : AccessibilityService() {
         contentRepo = ContentRepository(applicationContext, packStore)
 
         reloadContentIfChanged()
+        // If the child is already inside a supported app when the service is
+        // enabled, no window-state event will arrive — seed from the active window.
+        runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()?.let { pkg ->
+            if (pkg in settings.supportedApps) seedForeground(pkg)
+        }
         Log.i(TAG, "connected")
 
         // Keep settings hot.
@@ -88,16 +100,59 @@ class SwipeMonitorService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         event ?: return
-        when (event.eventType) {
-            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> onWindowChanged(event)
-            AccessibilityEvent.TYPE_VIEW_SCROLLED -> onScrolled(event)
+        // A crashed accessibility service gets unbound by the system and the
+        // whole feature silently dies until the parent re-enables it — never
+        // let one bad event take the service down.
+        try {
+            when (event.eventType) {
+                AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> onWindowChanged(event)
+                AccessibilityEvent.TYPE_VIEW_SCROLLED -> onScrolled(event)
+                AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> onContentChanged(event)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "error handling ${event.eventType} from ${event.packageName}", e)
+        }
+    }
+
+    /**
+     * Treat [pkg] as the current foreground app. Normally set by window-state
+     * events, but any supported-app event may arrive first (service enabled
+     * while the app is already open, or a missed window event).
+     */
+    private fun seedForeground(pkg: String) {
+        if (pkg != currentPackage) {
+            currentPackage = pkg
+            enteredSupportedAt = SystemClock.elapsedRealtime()
+            Log.d(TAG, "foreground seeded from event: $pkg")
+        }
+    }
+
+    /**
+     * Window-state changes that do NOT mean the child left the host app: the
+     * soft keyboard opening (e.g. to type an answer into our overlay!) and
+     * system UI (volume dialog, notification shade). Without this, opening the
+     * keyboard dismissed the overlay mid-answer.
+     *
+     * IME detection uses the interactive window list — reading the
+     * ENABLED_INPUT_METHODS setting is a SecurityException on targetSdk 34+.
+     */
+    private fun isTransientWindow(pkg: String): Boolean {
+        if (pkg == "com.android.systemui") return true
+        return try {
+            windows.any { w ->
+                w.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD &&
+                    w.root?.packageName?.toString() == pkg
+            }
+        } catch (e: Exception) {
+            false
         }
     }
 
     private fun onWindowChanged(event: AccessibilityEvent) {
         val pkg = event.packageName?.toString() ?: return
-        // Ignore our own overlay/app windows.
+        // Ignore our own overlay/app windows and transient system windows.
         if (pkg == packageName) return
+        if (isTransientWindow(pkg)) return
 
         if (pkg != currentPackage) {
             currentPackage = pkg
@@ -114,8 +169,13 @@ class SwipeMonitorService : AccessibilityService() {
     }
 
     private fun onScrolled(event: AccessibilityEvent) {
-        val pkg = currentPackage ?: return
+        val pkg = event.packageName?.toString() ?: return
+        if (pkg == packageName) return
         if (pkg !in settings.supportedApps) return
+        seedForeground(pkg)
+        // Real scroll events flow in this app: suppress the content-changed
+        // proxy so a single gesture is never counted twice.
+        lastRealScrollTime = SystemClock.elapsedRealtime()
         if (overlay.isShowing) return
 
         if (!isVertical(event)) return
@@ -124,8 +184,34 @@ class SwipeMonitorService : AccessibilityService() {
         if (now - lastSwipeTime < SWIPE_DEBOUNCE_MS) return  // collapse one fling -> one swipe
         lastSwipeTime = now
 
+        countSwipe(pkg, source = "scroll")
+    }
+
+    /**
+     * Swipe proxy for feeds that emit no scroll events (TikTok): each feed
+     * advance emits ~one TYPE_WINDOW_CONTENT_CHANGED. Only used when real
+     * scroll events haven't been seen recently, after the app has had a
+     * moment to settle (opening an app fires a burst of content events).
+     */
+    private fun onContentChanged(event: AccessibilityEvent) {
+        val pkg = event.packageName?.toString() ?: return
+        if (pkg == packageName) return
+        if (pkg !in settings.supportedApps) return
+        seedForeground(pkg)
+        if (overlay.isShowing) return
+
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastRealScrollTime < REAL_SCROLL_PRIORITY_MS) return
+        if (now - enteredSupportedAt < CONTENT_SETTLE_MS) return
+        if (now - lastSwipeTime < CONTENT_DEBOUNCE_MS) return
+        lastSwipeTime = now
+
+        countSwipe(pkg, source = "content-change")
+    }
+
+    private fun countSwipe(pkg: String, source: String) {
         swipeCount++
-        Log.d(TAG, "swipe $swipeCount / ${settings.swipesPerTask} in $pkg")
+        Log.d(TAG, "swipe $swipeCount / ${settings.swipesPerTask} in $pkg ($source)")
         if (swipeCount >= settings.swipesPerTask) triggerTask()
     }
 
@@ -330,6 +416,15 @@ class SwipeMonitorService : AccessibilityService() {
 
         /** Collapse the many scroll events of one fling into a single swipe. */
         private const val SWIPE_DEBOUNCE_MS = 250L
+
+        /** Min gap between content-changed events counted as separate swipes. */
+        private const val CONTENT_DEBOUNCE_MS = 800L
+
+        /** Ignore the burst of content events right after entering the app. */
+        private const val CONTENT_SETTLE_MS = 3_000L
+
+        /** If real scroll events were seen this recently, ignore the proxy. */
+        private const val REAL_SCROLL_PRIORITY_MS = 30_000L
 
         /** How long the "Correct!" celebration stays up before auto-dismissing. */
         private const val CORRECT_FLASH_MS = 1400L

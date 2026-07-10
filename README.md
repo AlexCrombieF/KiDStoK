@@ -131,9 +131,21 @@ or emulator (min Android 8.0 / SDK 26).
 
 - **`TYPE_VIEW_SCROLLED` is an unreliable swipe counter.** It fires many times per
   fling (we debounce to ~1 per gesture), can fire for horizontal scroll (we filter
-  by `scrollDeltaY` on API 28+), and **TikTok's video feed sometimes emits no scroll
-  events at all**. The **time-based fallback** in `SwipeMonitorService` fires a task
-  after ~90s in a supported app if swipe counting doesn't reach the threshold.
+  by `scrollDeltaY` on API 28+), and **TikTok's feed often emits no scroll events**
+  (verified on Android 14: synthetic swipes emitted none; real finger swipes did).
+  Three-layer strategy in `SwipeMonitorService`, all verified against real TikTok:
+  1. real scroll events when the app provides them;
+  2. debounced `TYPE_WINDOW_CONTENT_CHANGED` events as a swipe proxy when it
+     doesn't (TikTok emits ~one per video advance; suppressed while real scroll
+     events are flowing so a gesture is never counted twice);
+  3. the ~90s time-based fallback as a last resort.
+  Known trade-off: in proxy mode, live UI updates (like-counters) can also count,
+  so passive watching may accumulate "swipes" — acceptable for the MVP, and a
+  per-task minimum interval is the planned refinement.
+- **The soft keyboard and system UI are ignored for app-switch detection** —
+  otherwise opening the IME to type an answer dismissed the overlay (found on
+  device). IME windows are identified via the accessibility window list because
+  reading `ENABLED_INPUT_METHODS` throws `SecurityException` on targetSdk 34+.
 - **Overlay z-order.** We use `TYPE_ACCESSIBILITY_OVERLAY` (no `SYSTEM_ALERT_WINDOW`
   needed). Some OEM/secure surfaces can suppress it; the overlay permission + manifest
   `SYSTEM_ALERT_WINDOW` are kept for a `TYPE_APPLICATION_OVERLAY` fallback path.
